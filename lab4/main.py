@@ -49,6 +49,7 @@ class ShoppingCart:
 
         if self.payment:
             self.payment.pay(total)
+            self.items.clear()
         else:
             print("не выбран способ оплаты")
 
@@ -69,21 +70,25 @@ class OrderHandler(ABC):
 
 class StockHandler(OrderHandler):
     def handle(self, order):
-        if order["in_stock"]:
-            print("товар есть в наличии")
-            if self.next:
-                self.next.handle(order)
-        else:
+        if not order["in_stock"]:
             print("товара нет в наличии")
+            return False
+
+        print("товар есть в наличии")
+        if self.next:
+            return self.next.handle(order)
+        return True
 
 class PaymentHandler(OrderHandler):
     def handle(self, order):
-        if order["paid"]:
-            print("оплата прошла")
-            if self.next:
-                self.next.handle(order)
-        else:
+        if not order["paid"]:
             print("оплата не прошла")
+            return False
+
+        print("оплата прошла")
+        if self.next:
+            return self.next.handle(order)
+        return True
 
 class DeliveryHandler(OrderHandler):
     def handle(self, order):
@@ -134,17 +139,17 @@ if __name__ == "__main__":
     print("strategy (способ оплаты)")
 
     cart = ShoppingCart()
-    cart.add_item(name="книга", price=500)
-    cart.add_item(name="тетрадь", price=50)
-    cart.add_item(name="комплект ручек", price=200)
 
     cart.set_payment(CardPayment("0987 8765 6543 4321"))
+    cart.add_item(name="книга", price=500)
     cart.checkout()
 
     cart.set_payment(CashPayment())
+    cart.add_item(name="тетрадь", price=50)
     cart.checkout()
 
     cart.set_payment(EWalletPayment("ЮМoney"))
+    cart.add_item(name="комплект ручек", price=200)
     cart.checkout()
 
     print("\nresponsibility (обработка заказа)")
@@ -155,29 +160,27 @@ if __name__ == "__main__":
 
     stock.set_next(payment).set_next(delivery)
 
-    print("заказ 1")
-    order1 = {
+    orders = [
+        ("заказ 1", {
         "in_stock": True,
         "paid": True,
-        "address": "ул. профсоюзная",
-    }
-    stock.handle(order1)
-
-    print("заказ 2")
-    order2 = {
+        "address": "ул. профсоюзная"}),
+        ("заказ 2", {
         "in_stock": False,
         "paid": True,
-        "address": "ул. минская",
-    }
-    stock.handle(order2)
+        "address": "ул. минская"}),
 
-    print("заказ 3")
-    order3 = {
+        ("заказ 3", {
         "in_stock": True,
         "paid": False,
-        "address": "ул. наметкина",
-    }
-    stock.handle(order3)
+        "address": "ул. наметкина"}),
+    ]
+
+    for title, order in orders:
+        print(f"{title}")
+        result = stock.handle(order)
+        if result == False:
+            print("заказ отклонен")
 
     print("\niterator (каталог)")
 
