@@ -28,9 +28,9 @@ class EWalletPayment(PaymentStrategy):
 
 # корзина
 class ShoppingCart:
-    def __init__(self):
+    def __init__(self, payment: PaymentStrategy = None):
         self.items = []
-        self.payment = None
+        self.payment = payment
 
     def add_item(self, name, price):
         self.items.append({"name": name, "price": price})
@@ -98,29 +98,20 @@ class DeliveryHandler(OrderHandler):
 
 
 # iterator обход каталога товаров
-class Iterator(ABC):
-    @abstractmethod
-    def has_next(self):
-        pass
-
-    @abstractmethod
-    def next(self):
-        pass
-
-class CatalogIterator(Iterator):
+class CatalogIterator:
     def __init__(self, products):
-        self.products = products
+        self.products = tuple(products)
         self.index = 0
 
-    def has_next(self):
-        return self.index < len(self.products)
+    def __iter__(self):
+        return self
 
-    def next(self):
-        if self.has_next():
-            product = self.products[self.index]
-            self.index += 1
-            return product
-        raise StopIteration
+    def __next__(self):
+        if self.index >= len(self.products):
+            raise StopIteration
+        product = self.products[self.index]
+        self.index += 1
+        return product
 
 class Catalog:
     def __init__(self):
@@ -129,7 +120,7 @@ class Catalog:
     def add_product(self, name, price):
         self.products.append({"name": name, "price": price})
 
-    def get_iterator(self):
+    def __iter__(self):
         return CatalogIterator(self.products)
 
 
@@ -192,8 +183,5 @@ if __name__ == "__main__":
     catalog.add_product("рюкзак", 400)
 
     print("все товары:")
-    it = catalog.get_iterator()
-    while it.has_next():
-        p = it.next()
+    for p in catalog:
         print(f"{p['name']} {p['price']} руб")
-
