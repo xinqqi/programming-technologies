@@ -12,9 +12,11 @@ class SecretDocument(Document):
     def __init__(self, name, content):
         self.name = name
         self.content = content
+        self.reads = 0
 
     def read(self):
-        print(f"чтение документа {self.name}:   {self.content}")
+        self.reads += 1
+        print(f"{self.reads}. чтение документа {self.name}:   {self.content}")
 
 class DocumentProxy(Document):
     roles = ("admin", "owner")
@@ -40,6 +42,10 @@ class MusicPlayer(ABC):
     @abstractmethod
     def stop(self):
         pass
+
+def play_music(player: MusicPlayer, filename):
+    player.play(filename)
+    player.stop()
 
 class OldMp3Player:
     def play_mp3(self, filename):
@@ -70,6 +76,16 @@ class Device(ABC):
     def turn_off(self):
         pass
 
+class BufferDevice(Device):
+    def __init__(self):
+        self.log = []
+
+    def turn_on(self):
+        self.log.append("включено")
+
+    def turn_off(self):
+        self.log.append("выключено")
+
 class TV(Device):
     def turn_on(self):
         print("телевизор включен")
@@ -84,7 +100,7 @@ class Radio(Device):
     def turn_off(self):
         print("радио выключено")
 
-class Remote(ABC):
+class Remote:
     def __init__(self, device: Device):
         self.device = device
         self.is_on = False
@@ -125,16 +141,18 @@ if __name__ == "__main__":
 
     print("читает админ:")
     admin_proxy.read()
+    admin_proxy.read()
     print("читает пользователь:")
     user_proxy.read()
+
+    print(f"всего обращений к документу: {secret_doc.reads}")
 
     print("\nadapter (плеер)")
 
     old_player = OldMp3Player()
     adapter = Mp3Adapter(old_player)
 
-    adapter.play("song.mp3")
-    adapter.stop()
+    play_music(adapter, "song.mp3")
 
     print("\nbridge (устройство, пульт)")
 
@@ -142,6 +160,12 @@ if __name__ == "__main__":
     tv_remote = BasicRemote(TV())
     tv_remote.power()
     tv_remote.power()
+
+    print("управление буфером через обычный пульт:")
+    buffer_remote = BasicRemote(BufferDevice())
+    buffer_remote.power()
+    buffer_remote.power()
+    print(f"буфер: {buffer_remote.device.log}")
 
     print("управление радио через умный пульт:")
     radio_remote = SmartRemote(Radio())
